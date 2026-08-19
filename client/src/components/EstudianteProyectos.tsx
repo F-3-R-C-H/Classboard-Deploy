@@ -331,7 +331,7 @@ export const EstudianteProyectos: React.FC = () => {
   };
 
   const proyectosFiltrados = proyectos.filter(p => {
-    const coincideEstado = filterStatus === 'Todos' || p.status === filterStatus;
+    const coincideEstado = filterStatus === 'Todos' || p.status.toLowerCase() === filterStatus.toLowerCase();
     const coincideBusqueda = p.name.toLowerCase().includes(search.toLowerCase());
     return coincideEstado && coincideBusqueda;
   });
