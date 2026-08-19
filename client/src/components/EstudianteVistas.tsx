@@ -10,7 +10,6 @@ import { API_BASE_URL, SERVER_URL } from '../config/api';
 import { obtenerMananaISO, validarFechaLimiteTarea, formatearFechaCorta } from '../utils/dateUtils';
 
 const API_ACTIVIDADES_URL = `${API_BASE_URL}/actividades`;
-const API_USUARIOS_URL = `${API_BASE_URL}/usuarios`;
 
 type EstadoActividad = 'PENDING' | 'IN_PROCESS' | 'IN_REVIEW' | 'DONE';
 type PrioridadActividad = 'HIGH' | 'MED' | 'LOW';
@@ -183,7 +182,6 @@ export const ActividadesPage: React.FC = () => {
   const [searchParams] = useSearchParams();
 
   const [actividades, setActividades] = useState<Actividad[]>([]);
-  const [usuariosDisponibles, setUsuariosDisponibles] = useState<Miembro[]>([]);
   const [proyectosDisponibles, setProyectosDisponibles] = useState<ProyectoSimple[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -291,12 +289,8 @@ export const ActividadesPage: React.FC = () => {
   const fetchUsuariosYProyectos = async () => {
     try {
       const token = localStorage.getItem('token');
-      const [resU, resP] = await Promise.all([
-        fetch(API_USUARIOS_URL, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_BASE_URL}/actividades/proyectos`, { headers: { Authorization: `Bearer ${token}` } })
-      ]);
+      const resP = await fetch(`${API_BASE_URL}/actividades/proyectos`, { headers: { Authorization: `Bearer ${token}` } });
 
-      if (resU.ok) setUsuariosDisponibles((await resU.json()).usuarios || []);
       if (resP.ok) setProyectosDisponibles((await resP.json()).proyectos || []);
     } catch (err) {
       console.error('Error al cargar usuarios o proyectos:', err);
@@ -728,8 +722,6 @@ export const ActividadesPage: React.FC = () => {
     enRevision: actividades.filter(a => mapStatusToPrisma(a.status) === 'IN_REVIEW').length,
     completadas: actividades.filter(a => mapStatusToPrisma(a.status) === 'DONE').length,
   };
-
-  const proyectoSeleccionadoEnModal = (proyectosDisponibles || []).find(p => p.id === formDraft.projectId);
 
   const renderCampoProyecto = () => {
     if (projectIdDesdeUrl) {
