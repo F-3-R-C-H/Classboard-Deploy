@@ -1382,7 +1382,9 @@ export const ActividadesPage: React.FC = () => {
                     className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none"
                   >
                     <option value="">-- Seleccionar --</option>
-                    {(proyectosDisponibles.find(p => p.id === formDraft.projectId)?.members || []).map(m => (\r\n                      <option key={m.user?.id} value={m.user?.id}>{m.user?.name}</option>\r\n                    ))}
+                    {(proyectosDisponibles.find(p => p.id === formDraft.projectId)?.members || []).map(m => (
+                      <option key={m.user?.id} value={m.user?.id}>{m.user?.name}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
@@ -1513,7 +1515,9 @@ export const ActividadesPage: React.FC = () => {
                     className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none"
                   >
                     <option value="">-- Seleccionar --</option>
-                    {(proyectosDisponibles.find(p => p.id === formDraft.projectId)?.members || []).map(m => (\r\n                      <option key={m.user?.id} value={m.user?.id}>{m.user?.name}</option>\r\n                    ))}
+                    {(proyectosDisponibles.find(p => p.id === formDraft.projectId)?.members || []).map(m => (
+                      <option key={m.user?.id} value={m.user?.id}>{m.user?.name}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
