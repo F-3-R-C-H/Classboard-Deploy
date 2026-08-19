@@ -56,13 +56,13 @@ export const SidebarEvaluador: React.FC = () => {
             <User size={18} /> 
             Mi perfil
           </Link>
-        </nav>
-      </div>
 
-      <div className="px-3 py-4 border-t border-border mt-auto">
-        <Link to="/login" className="flex items-center gap-3 px-3 py-2.5 w-full rounded-xl text-[#6b7280] hover:bg-red-50 hover:text-red-600 text-sm transition-colors font-medium cursor-pointer">
-          <LogOut size={18} /> Cerrar sesión
-        </Link>
+          <div className="border-t border-border/50 mt-1 pt-1">
+            <Link to="/login" className="flex items-center gap-3 px-3 py-2.5 w-full rounded-xl text-[#6b7280] hover:bg-red-50 hover:text-red-600 text-sm transition-colors font-medium cursor-pointer">
+              <LogOut size={18} /> Cerrar sesión
+            </Link>
+          </div>
+        </nav>
       </div>
     </div>
   );

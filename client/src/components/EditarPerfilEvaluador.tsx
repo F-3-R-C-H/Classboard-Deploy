@@ -45,6 +45,9 @@ export const EditarPerfilEvaluador: React.FC = () => {
   const [passwordConfirmar, setPasswordConfirmar] = useState('');
   const [errorPassword, setErrorPassword] = useState('');
   const [successPassword, setSuccessPassword] = useState('');
+  const [passwordUpdatedAt, setPasswordUpdatedAt] = useState<string>(() => {
+    return localStorage.getItem('passwordUpdatedAt') || '';
+  });
 
   // Cargar datos iniciales
   useEffect(() => {
@@ -157,6 +160,13 @@ export const EditarPerfilEvaluador: React.FC = () => {
       return;
     }
 
+    // Guardar la fecha de actualización
+    const ahora = new Date();
+    const fechaFormateada = ahora.toLocaleDateString('es-MX', {
+      day: 'numeric', month: 'long', year: 'numeric'
+    });
+    localStorage.setItem('passwordUpdatedAt', fechaFormateada);
+    setPasswordUpdatedAt(fechaFormateada);
     setSuccessPassword('¡Contraseña actualizada de forma segura!');
 
     setTimeout(() => {
@@ -306,7 +316,11 @@ export const EditarPerfilEvaluador: React.FC = () => {
             <div>
               <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Contraseña</label>
               <input type="password" readOnly value="************" className="w-full p-2.5 bg-gray-50 border border-gray-100 rounded-xl text-xs font-semibold text-gray-400 outline-none cursor-not-allowed box-border" />
-              <p className="text-[10px] text-gray-400 font-medium mt-2">Última actualización: 15 de abril de 2025</p>
+              <p className="text-[10px] text-gray-400 font-medium mt-2">
+                {passwordUpdatedAt
+                  ? `Última actualización: ${passwordUpdatedAt}`
+                  : 'Actualiza tu contraseña regularmente para mayor seguridad.'}
+              </p>
             </div>
             <div className="pt-1">
               <button 
