@@ -46,23 +46,24 @@ export const LayoutEstudiante: React.FC = () => {
       </header>
 
       {/* 🖥️ SIDEBAR LIMPIO PARA COMPUTADORAS (Sin huecos vacíos) */}
-      <aside className="hidden md:flex md:w-56 md:shrink-0 sticky top-0 min-h-screen bg-white border-r border-border flex-col justify-between">
+      <aside className="hidden md:flex md:w-56 md:shrink-0 sticky top-0 min-h-screen bg-[#1a1d2e] border-r border-[#2a2d3e] flex-col justify-between">
         
         {/* SECCIÓN SUPERIOR: Logo y Enlaces */}
         <div>
           <div className="px-5 py-5 flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm">C</div>
-            <span className="text-[#1a1d2e] font-bold text-lg tracking-tight">ClassBoard</span>
+            <div className="w-8 h-8 bg-blue-500 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm">C</div>
+            <span className="text-white font-bold text-lg tracking-tight">ClassBoard</span>
           </div>
           
-          <nav className="px-3 py-4 flex flex-col gap-1 border-t border-border/50">
+          <nav className="px-3 py-4 flex flex-col gap-1 border-t border-[#2a2d3e]">
             {navItems.map(item => (
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left cursor-pointer ${isActive(item.path)
-                  ? "bg-[#eff6ff] text-[#1d4ed8]"
-                  : "text-[#6b7280] hover:text-[#1a1d2e] hover:bg-gray-50"}`}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left cursor-pointer ${
+                  isActive(item.path)
+                    ? "bg-blue-600/20 text-blue-400"
+                    : "text-gray-400 hover:text-white hover:bg-white/5"}`}
               >
                 {item.icon} {item.label}
               </button>
@@ -71,10 +72,10 @@ export const LayoutEstudiante: React.FC = () => {
         </div>
 
         {/* SECCIÓN INFERIOR: Botón de Cerrar sesión ordenado */}
-        <div className="px-3 py-4 border-t border-border mt-auto">
+        <div className="px-3 py-4 border-t border-[#2a2d3e] mt-auto">
           <button 
             onClick={cerrarSesion} 
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#6b7280] hover:text-red-600 hover:bg-red-50 transition text-left cursor-pointer"
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition text-left cursor-pointer"
           >
             <LogOut size={18} /> Cerrar sesión
           </button>

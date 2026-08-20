@@ -383,16 +383,6 @@ export const EstudiantePerfil: React.FC = () => {
           <h2 className="text-xl font-bold text-foreground truncate">{profile.name}</h2>
           <p className="text-sm text-[#6b7280] truncate">{profile.role} · {profile.university}</p>
 
-          {/* 🟢 el enlace de texto también solo aparece editando */}
-          {isEditing && (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="mt-2 text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer"
-            >
-              <Upload size={12} /> {selectedFile ? 'Cambiar foto seleccionada' : 'Cambiar foto de perfil'}
-            </button>
-          )}
           {isEditing && selectedFile && (
             <p className="text-[11px] text-foreground-muted mt-1">
               Se guardará al hacer clic en "Guardar cambios".
