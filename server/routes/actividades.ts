@@ -61,6 +61,22 @@ function mapStatusToClient(status: string): string {
   }
 }
 
+// ✅ Exclusivo para Project.status: traduce el enum de Prisma al español del UI
+function mapProjectStatusToClient(status: string): string {
+  switch (status) {
+    case 'IN_PROCESS': return 'En proceso';
+    case 'IN_REVIEW': return 'En revisión';
+    case 'DONE': return 'Completado';
+    case 'PENDING': return 'Activo';
+    // Si ya viene en español (proyectos viejos guardados como string libre), lo dejamos
+    case 'Activo': return 'Activo';
+    case 'En proceso': return 'En proceso';
+    case 'En revisión': return 'En revisión';
+    case 'Completado': return 'Completado';
+    default: return 'Activo';
+  }
+}
+
 function mapStatusToPrisma(status: string): 'PENDING' | 'IN_PROCESS' | 'IN_REVIEW' | 'DONE' {
   switch (status?.trim()) {
     case 'En proceso':
@@ -112,7 +128,7 @@ router.get('/proyectos', verificarToken, async (req: AuthRequest, res: Response)
         description: p.description,
         startDate: p.startDate,
         endDate: p.endDate,
-        status: p.status,
+        status: mapProjectStatusToClient(p.status),
         progress,
         members: p.members.map((m: any) => m.user),
         evaluators: p.evaluators.map((e: any) => e.user)
@@ -234,11 +250,7 @@ router.post('/proyectos', verificarToken, async (req: AuthRequest, res: Response
         description: proyectoResult.description,
         startDate: proyectoResult.startDate,
         endDate: proyectoResult.endDate,
-        // 🔧 FIX: antes era mapStatusToClient(proyectoResult.status), que
-        // volvía a traducir el string libre y regresaba siempre 'Activo'.
-        status: proyectoResult.status,
-        // ✅ NUEVO: antes la respuesta tampoco incluía la prioridad, así que
-        // aunque se hubiera guardado, el frontend nunca la recibía de vuelta.
+        status: mapProjectStatusToClient(proyectoResult.status),
         priority: proyectoResult.priority || 'Alta',
         progress,
         members: proyectoResult.members.map((m: any) => m.user),
