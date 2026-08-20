@@ -114,7 +114,7 @@ router.get('/proyectos', verificarToken, async (req: AuthRequest, res: Response)
         endDate: p.endDate,
         status: p.status,
         progress,
-        members: p.members.map((m: any) => ({ user: m.user })),
+        members: p.members.map((m: any) => m.user),
         evaluators: p.evaluators.map((e: any) => e.user)
       };
     });

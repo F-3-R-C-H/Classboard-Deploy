@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Plus, Search, FolderOpen, Edit2, ArrowLeft,
-  CheckCircle2, AlertCircle, Eye, CheckSquare, Trash2, X 
+  CheckCircle2, AlertCircle, Eye, CheckSquare, Trash2, X, UserPlus, UserCheck
 } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
 import { obtenerHoyISO, obtenerMananaISO, validarFechaFinProyecto } from '../utils/dateUtils';
@@ -35,6 +35,32 @@ function PriorityBadge({ priority }: { priority?: string }) {
   );
 }
 
+// --- Avatar con iniciales y color determinista estilo ClickUp ---
+const AVATAR_COLORS = [
+  'bg-violet-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500',
+  'bg-pink-500', 'bg-cyan-500', 'bg-orange-500', 'bg-indigo-500'
+];
+
+function avatarColor(name: string) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
+  return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
+}
+
+function initials(name: string) {
+  if (!name) return '?';
+  return name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+}
+
+function MemberAvatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
+  const sz = size === 'sm' ? 'w-7 h-7 text-[10px]' : 'w-9 h-9 text-xs';
+  return (
+    <div className={`${sz} ${avatarColor(name)} rounded-full flex items-center justify-center text-white font-bold shrink-0`}>
+      {initials(name)}
+    </div>
+  );
+}
+
 function StatCard({ label, value, color, icon }: { label: string; value: number; color: string; icon: React.ReactNode }) {
   return (
     <div className="bg-white rounded-2xl border border-border p-4 flex items-center gap-3.5 shadow-sm box-border min-w-0 font-['Inter',sans-serif]">
@@ -62,6 +88,12 @@ function formatearFechaVista(fechaRaw?: string) {
   if (!fechaRaw) return '30/06/2026';
   const d = new Date(fechaRaw);
   return `${d.getUTCDate().toString().padStart(2, '0')}/${(d.getUTCMonth() + 1).toString().padStart(2, '0')}/${d.getUTCFullYear()}`;
+}
+
+// Normaliza un miembro que puede venir plano {id,name,email} o anidado {user:{id,name,email}}
+function normalizarMiembro(m: any): UsuarioSimple {
+  if (m && m.user) return m.user as UsuarioSimple;
+  return m as UsuarioSimple;
 }
 
 interface UsuarioSimple {
@@ -115,6 +147,10 @@ export const EstudianteProyectos: React.FC = () => {
 
   const [integranteEmail, setIntegranteEmail] = useState('');
   const [evaluadorEmail, setEvaluadorEmail] = useState('');
+  const [sugerencias, setSugerencias] = useState<UsuarioSimple[]>([]);
+  const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
+  const inputIntegranteRef = useRef<HTMLInputElement>(null);
+  const sugerenciasRef = useRef<HTMLDivElement>(null);
 
   const [formProyecto, setFormProyecto] = useState<Proyecto>({
     name: '',
@@ -195,18 +231,20 @@ export const EstudianteProyectos: React.FC = () => {
     }
   };
 
+  // Normalizar miembros al abrir editar (manejar ambos formatos: plano y {user:{...}})
   const abrirEditar = (p: Proyecto) => {
     setBackendError(null);
     setErrorFechaCierre(null);
     setSuccessMessage(null);
     setIntegranteEmail('');
     setEvaluadorEmail('');
+    setSugerencias([]);
     setFormProyecto({
       ...p,
       startDate: formatearFechaParaInput(p.startDate),
       endDate: formatearFechaParaInput(p.endDate),
-      members: p.members || [],
-      evaluators: p.evaluators || []
+      members: (p.members || []).map(normalizarMiembro),
+      evaluators: (p.evaluators || []).map(normalizarMiembro)
     });
     setModo('editar');
   };
@@ -232,6 +270,32 @@ export const EstudianteProyectos: React.FC = () => {
     }
   };
 
+  const manejarCambioIntegranteEmail = (val: string) => {
+    setIntegranteEmail(val);
+    setBackendError(null);
+    if (val.trim().length >= 2) {
+      const filtrados = estudiantesDisponibles.filter(u =>
+        u.email.toLowerCase().includes(val.toLowerCase()) ||
+        u.name.toLowerCase().includes(val.toLowerCase())
+      ).slice(0, 6);
+      setSugerencias(filtrados);
+      setMostrarSugerencias(filtrados.length > 0);
+    } else {
+      setSugerencias([]);
+      setMostrarSugerencias(false);
+    }
+  };
+
+  const seleccionarSugerencia = (u: UsuarioSimple) => {
+    if (!formProyecto.members.some(m => m.id === u.id)) {
+      setFormProyecto(prev => ({ ...prev, members: [...prev.members, u] }));
+    }
+    setIntegranteEmail('');
+    setSugerencias([]);
+    setMostrarSugerencias(false);
+    setBackendError(null);
+  };
+
   const agregarIntegrantePorCorreo = () => {
     setBackendError(null);
     if (!integranteEmail.trim()) return;
@@ -243,6 +307,8 @@ export const EstudianteProyectos: React.FC = () => {
         setFormProyecto(prev => ({ ...prev, members: [...prev.members, estudianteEncontrado] }));
       }
       setIntegranteEmail('');
+      setSugerencias([]);
+      setMostrarSugerencias(false);
     } else {
       setBackendError(`No se encontró ningún estudiante con el correo: ${emailBuscado}`);
     }
@@ -456,47 +522,100 @@ export const EstudianteProyectos: React.FC = () => {
           </div>
 
           <div className="bg-white p-4 sm:p-6 rounded-2xl border border-border shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3">
+            <div className="flex flex-col gap-3">
               <div>
-                <h3 className="text-xs font-bold text-[#1a1d2e] uppercase tracking-wider mb-1">Integrantes del proyecto</h3>
-                <p className="text-[11px] text-[#6b7280]">Invita a tus compañeros usando su correo electrónico.</p>
+                <h3 className="text-xs font-bold text-[#1a1d2e] uppercase tracking-wider mb-1 flex items-center gap-2">
+                  <UserPlus size={14} className="text-blue-500" /> Integrantes del proyecto
+                </h3>
+                <p className="text-[11px] text-[#6b7280]">Busca por nombre o correo e invíta a tus compañeros.</p>
               </div>
-              
-              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                <input 
-                  type="email"
-                  placeholder="correo@estudiante.com"
-                  disabled={!!successMessage}
-                  value={integranteEmail}
-                  onChange={e => setIntegranteEmail(e.target.value)}
-                  className="p-2 bg-[#f4f5f8] border border-border rounded-xl text-xs font-medium focus:outline-none w-full sm:w-64"
-                />
-                <button 
-                  type="button"
-                  disabled={!!successMessage}
-                  onClick={agregarIntegrantePorCorreo}
-                  className="px-3 py-2 bg-[#eef0f6] hover:bg-gray-200 border border-border rounded-xl text-xs font-bold text-[#1a1d2e] flex items-center justify-center gap-1 transition cursor-pointer shrink-0"
-                >
-                  <Plus size={14} /> Agregar
-                </button>
+
+              {/* Input con autocomplete */}
+              <div className="relative" ref={sugerenciasRef}>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1">
+                    <input
+                      ref={inputIntegranteRef}
+                      type="text"
+                      placeholder="Busca por nombre o correo..."
+                      disabled={!!successMessage}
+                      value={integranteEmail}
+                      onChange={e => manejarCambioIntegranteEmail(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); agregarIntegrantePorCorreo(); } }}
+                      onBlur={() => setTimeout(() => setMostrarSugerencias(false), 150)}
+                      onFocus={() => sugerencias.length > 0 && setMostrarSugerencias(true)}
+                      className="w-full p-2.5 bg-[#f4f5f8] border border-border rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 transition"
+                    />
+                    {/* Dropdown sugerencias */}
+                    {mostrarSugerencias && sugerencias.length > 0 && (
+                      <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-border rounded-xl shadow-lg overflow-hidden">
+                        {sugerencias.map(u => (
+                          <button
+                            key={u.id}
+                            type="button"
+                            onMouseDown={() => seleccionarSugerencia(u)}
+                            className="w-full flex items-center gap-2.5 px-3 py-2.5 hover:bg-[#f4f5f8] transition text-left"
+                          >
+                            <MemberAvatar name={u.name} size="sm" />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold text-[#1a1d2e] truncate">{u.name}</p>
+                              <p className="text-[10px] text-[#6b7280] truncate">{u.email}</p>
+                            </div>
+                            {formProyecto.members.some(m => m.id === u.id) && (
+                              <UserCheck size={13} className="text-emerald-500 shrink-0" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!!successMessage}
+                    onClick={agregarIntegrantePorCorreo}
+                    className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 shadow-sm"
+                  >
+                    <Plus size={14} /> Agregar
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="space-y-3 mt-4">
+            {/* Lista de integrantes estilo ClickUp */}
+            <div className="space-y-2 mt-2">
               {formProyecto.members.map(m => (
-                <div key={m.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-[#f4f5f8]/70 rounded-xl border border-border">
+                <div
+                  key={m.id}
+                  className="flex items-center gap-3 p-2.5 bg-[#f8f9fc] border border-[#e8eaf0] rounded-xl hover:bg-[#f0f2f8] transition group"
+                >
+                  <MemberAvatar name={m.name} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-[#1a1d2e] truncate">{m.name}</p>
-                    <p className="text-[11px] text-[#6b7280] truncate">{m.email}</p>
+                    <p className="text-[10px] text-[#6b7280] truncate">{m.email}</p>
                   </div>
-                  <button type="button" disabled={!!successMessage} onClick={() => quitarIntegrante(m.id)} className="text-destructive] hover:text-red-700 text-xs font-bold text-left sm:text-right cursor-pointer shrink-0">
-                    Eliminar
+                  <span className="hidden sm:block text-[10px] font-semibold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full shrink-0">
+                    Miembro
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!!successMessage}
+                    onClick={() => quitarIntegrante(m.id)}
+                    className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-[#6b7280] hover:text-red-600 hover:bg-red-50 transition cursor-pointer shrink-0"
+                    title="Quitar del proyecto"
+                  >
+                    <X size={13} />
                   </button>
                 </div>
               ))}
 
               {formProyecto.members.length === 0 && (
-                <p className="text-xs text-foreground-muted italic py-2">Aún no has agregado integrantes al proyecto.</p>
+                <div className="flex flex-col items-center justify-center py-6 text-center">
+                  <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center mb-2">
+                    <UserPlus size={18} className="text-gray-400" />
+                  </div>
+                  <p className="text-xs text-[#6b7280] font-medium">Aún no hay integrantes</p>
+                  <p className="text-[10px] text-gray-400 mt-0.5">Busca y agrega a tus compañeros arriba</p>
+                </div>
               )}
             </div>
           </div>
